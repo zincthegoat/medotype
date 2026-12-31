@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeDoType | Home</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="../../data/css/root.css">
+    <link rel="stylesheet" href="home.css">
+    <script src="../../data/js/theme.js"></script>
+
+    <style>
+        /* Splash screen styling mapped entirely to theme variables */
+        #welcome-splash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            cursor: pointer;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        #welcome-splash h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-bright);
+            margin-bottom: 15px;
+            letter-spacing: -0.03em;
+        }
+        #welcome-splash p {
+            font-size: 1.1rem;
+            color: var(--accent);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            animation: pulse 1.8s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="interactive-dot-bg"></canvas>
+
+    <div id="welcome-splash" onclick="startLobby()">
+        <h1>MeDoType</h1>
+        <p>Click anywhere to continue</p>
+    </div>
+
+    <div id="background-words"></div>
+
+    <div id="error-toast">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="error-text">Error message</span>
+    </div>
+
+    <div class="modal-overlay" id="ranked-modal-overlay" onclick="closeRankedModal()">
+        <div class="challenge-modal" onclick="event.stopPropagation()">
+            <h3 class="modal-title"><i class="fa-solid fa-trophy" style="color:var(--accent); margin-right:10px;"></i>Multiplayer</h3>
+            <p style="color: var(--text-faded); font-size: 0.95rem; margin-top: -10px; margin-bottom: 10px;">Select how you want to play.</p>
+            <div class="modal-buttons" style="flex-direction: column; gap: 12px;">
+                <button class="btn btn-play" style="width: 100%;" onclick="startMatchmaking('ranked')">
+                    <i class="fa-solid fa-globe"></i> Matchmaking
+                </button>
+                <button class="btn btn-challenge-1v1" style="width: 100%;" onclick="openChallengeModalFromRanked()">
+                    <i class="fa-solid fa-user-plus"></i> Challenge 1v1
+                </button>
+                <button class="btn btn-modal-close" style="width: 100%; margin-top: 5px;" onclick="closeRankedModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="challenge-modal-overlay" onclick="closeChallengeModal()">
+        <div class="challenge-modal" onclick="event.stopPropagation()">
+            <h3 class="modal-title"><i class="fa-solid fa-user-plus" style="color:var(--accent); margin-right:10px;"></i>1v1 Challenge</h3>
+            <input type="text" id="target-player-input" placeholder="Enter opponent username" autocomplete="off">
+            <div class="modal-buttons">
+                <button class="btn btn-modal-close" onclick="closeChallengeModal()">Cancel</button>
+                <button class="btn btn-play" style="flex: 1.5;" onclick="sendDirectChallenge()">Send Invite</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app">
+        <div class="header-stats" id="profile-stats">
+            <div class="stat-box">
+                <i class="fa-solid fa-user"></i> <span id="username-display">Loading...</span>
+            </div>
+            <div class="stat-box">
+                <i class="fa-solid fa-trophy"></i> <span id="elo-display">No Elo</span>
+            </div>
+            <div class="stat-box chest-box disabled" id="daily-chest" onclick="claimChest()" style="display: none;">
+                <i class="fa-solid fa-box" id="chest-icon"></i> <span id="chest-timer">Loading...</span>
+            </div>
+        </div>
+
+        <div class="title-container">
+            <h1 class="ranked-title">MeDoType</h1>
+            <div class="season-badge">Season 1</div>
+        </div>
+
+        <div class="modes-grid" id="main-menu">
+            <a href="singleplayer/home.html" class="mode-card">
+                <i class="fa-solid fa-keyboard"></i>
+                <h2>Singleplayer</h2>
+                <p>Standard typing test with customizable modes and personal bests.</p>
+            </a>
+
+            <div class="mode-card" id="card-spellingbee" onclick="handleModeClick('spellingbee')">
+                <i class="fa-solid fa-spell-check"></i>
+                <h2>Spelling Bee</h2>
+                <p>3… 2… 1… one tricky word appears. Spell it as fast as you can and beat your best time.</p>
+            </div>
+
+            <div class="mode-card" id="card-ranked" onclick="handleModeClick('ranked')">
+                <i class="fa-solid fa-crosshairs"></i>
+                <h2>Multiplayer</h2>
+                <p>Compete against people online to get higher ELO and unlock new avatars!</p>
+            </div>
+        </div>
+
+        <div class="bottom-actions">
+            <button class="btn btn-shop btn-locked" id="shop-btn">
+                <span class="icon-wrapper">
+                    <i class="fa-solid fa-store" id="shop-icon" style="margin-right: 8px;"></i>
+                </span>
+                Shop
+            </button>
+
+            <div id="queue-container">
+                <button class="btn btn-cancel" id="cancel-queue-btn" onclick="stopQueueUI()">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                </button>
+                <div id="queue-status">
+                    <div class="spinner"></div>
+                    <div class="queue-text">
+                        <span id="queue-action-label" style="font-size: 0.75rem; color: var(--text-faded); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;">Searching</span>
+                        <span id="queue-timer" style="font-size: 1.1rem; color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums;">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const SB_URL = 'https://vytsbblyrkdcakovhzyx.supabase.co';
+        const SB_KEY = 'sb_publishable_TuE2_I-wAEOy7hH8xJPHSQ_97H6-UDd';
+        const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+        let isLoggedIn = false;
+        let currentElo = 0;
+        let currentUsername = "Guest";
+        let accessToken = null; 
+        let myGuestId = null; 
+        
+        let isQueueing = false;
+        let currentMode = null; 
+        let queueInterval;
+        let seconds = 0;
+        let queueId = null;
+        let queueCreatedAt = null;
+        let queueSubscription = null;
+        let errorTimeout;
+        let chestCooldownInterval;
+        let poolRecheckInterval = null;
+
+        // Leave the queue if the tab is closed mid-search
+        window.addEventListener('pagehide', () => {
+            if (queueId && currentMode) {
+                const tableName = currentMode === 'ranked' ? 'ranked_queue' : '1v1_queue';
+                _supabase.from(tableName).delete().eq('id', queueId);
+            }
+        });
+
+        const lobbyMusic = new Audio('../data/sounds/music/lobby.m4a');
+        lobbyMusic.loop = true;
+
+        function applyAudioSettings() {
+            const musicEnabled = localStorage.getItem('lobby-music-enabled') !== 'false'; 
+            const musicVolumeSetting = localStorage.getItem('lobby-music-volume') !== null ? localStorage.getItem('lobby-music-volume') : '15'; 
+
+            lobbyMusic.volume = parseInt(musicVolumeSetting, 10) / 100;
+            return musicEnabled;
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'lobby-music-volume' || e.key === 'lobby-music-enabled') {
+                const shouldPlay = applyAudioSettings();
+                if (!shouldPlay) {
+                    lobbyMusic.pause();
+                } else if (lobbyMusic.paused) {
+                    lobbyMusic.play().catch(err => console.log("Audio play blocked: ", err));
+                }
+            }
+        });
+
+        function startLobby() {
+            const splash = document.getElementById('welcome-splash');
+            splash.style.opacity = '0';
+            setTimeout(() => {
+                splash.style.display = 'none';
+            }, 500);
+
+            const shouldPlay = applyAudioSettings();
+            if (shouldPlay) {
+                lobbyMusic.play().catch(err => {
+                    console.log("Audio playback failed:", err);
+                });
+            }
+        }
+
+        async function loadUserProfile() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            
+            if (!session) {
+                isLoggedIn = false;
+                myGuestId = crypto.randomUUID();
+                currentUsername = "Guest_" + Math.floor(1000 + Math.random() * 9000);
+                
+                document.getElementById('username-display').innerText = currentUsername;
+                document.getElementById('elo-display').innerText = "Guest Pool";
+                document.getElementById('profile-stats').style.opacity = '1';
+                initDailyChest(null);
+                
+                document.getElementById('shop-btn').classList.add('btn-locked');
+                return;
+            }
+
+            isLoggedIn = true;
+            accessToken = session.access_token;
+
+            document.getElementById('shop-btn').classList.remove('btn-locked');
+            document.getElementById('shop-btn').disabled = false;
+
+            const { data: profile, error } = await _supabase
+                .from('profiles')
+                .select('elo, username, last_chest_claim')
+                .eq('id', session.user.id)
+                .single();
+
+            if (profile) {
+                currentElo = profile.elo || 0;
+                currentUsername = profile.username || "Player";
+                
+                document.getElementById('username-display').innerText = currentUsername;
+                document.getElementById('elo-display').innerText = `${currentElo}`;
+                document.getElementById('profile-stats').style.opacity = '1';
+                
+                initDailyChest(profile.last_chest_claim);
+            }
+        }
+
+        function showError(message) {
+            const toast = document.getElementById('error-toast');
+            document.getElementById('error-text').innerText = message;
+            toast.classList.add('show');
+            clearTimeout(errorTimeout);
+            errorTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function initDailyChest(lastClaimStr) {
+            const chestBox = document.getElementById('daily-chest');
+            chestBox.style.display = 'flex';
+            updateChestUI(lastClaimStr);
+        }
+
+        function updateChestUI(lastClaimStr) {
+            const chestBox = document.getElementById('daily-chest');
+            const chestIcon = document.getElementById('chest-icon');
+            const timerText = document.getElementById('chest-timer');
+            clearInterval(chestCooldownInterval);
+
+            if (!isLoggedIn) {
+                chestBox.classList.add('disabled');
+                chestIcon.className = 'fa-solid fa-box';
+                timerText.innerText = "Locked";
+                return;
+            }
+
+            if (!lastClaimStr) {
+                chestBox.classList.remove('disabled');
+                chestIcon.className = 'fa-solid fa-box';
+                timerText.innerText = "Claim!";
+                return;
+            }
+
+            const lastClaim = new Date(lastClaimStr);
+            const now = new Date();
+            const hoursSince = (now - lastClaim) / (1000 * 60 * 60);
+
+            if (hoursSince >= 24) {
+                chestBox.classList.remove('disabled');
+                chestIcon.className = 'fa-solid fa-box';
+                timerText.innerText = "Claim!";
+            } else {
+                chestBox.classList.add('disabled');
+                chestIcon.className = 'fa-solid fa-box';
+                
+                const targetTime = new Date(lastClaim.getTime() + 24 * 60 * 60 * 1000);
+                
+                const calculateCooldown = () => {
+                    const currentNow = new Date();
+                    const diff = targetTime - currentNow;
+                    
+                    if (diff <= 0) {
+                        clearInterval(chestCooldownInterval);
+                        chestBox.classList.remove('disabled');
+                        timerText.innerText = "Claim!";
+                        return;
+                    }
+                    
+                    const h = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
+                    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+                    const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+                    timerText.innerText = `${h}:${m}:${s}`;
+                };
+                
+                calculateCooldown();
+                chestCooldownInterval = setInterval(calculateCooldown, 1000);
+            }
+        }
+
+        async function claimChest() {
+            const chestBox = document.getElementById('daily-chest');
+            const chestIcon = document.getElementById('chest-icon');
+            const timerText = document.getElementById('chest-timer');
+
+            if (!isLoggedIn) return showError("Please log in to claim your daily chest.");
+            if (chestBox.classList.contains('disabled')) return;
+
+            chestBox.classList.add('disabled');
+            timerText.innerText = "Opening...";
+
+            try {
+                const { data: reward, error } = await _supabase.rpc('claim_daily_chest');
+                
+                if (error) {
+                    showError(error.message || "Failed to claim chest.");
+                    updateChestUI(null); 
+                    return;
+                }
+
+                chestIcon.className = 'fa-solid fa-box-open';
+                
+                const toast = document.getElementById('error-toast');
+                toast.style.background = '#10b981'; 
+                toast.style.borderColor = '#059669';
+                toast.style.boxShadow = '0 8px 0 #047857';
+                document.getElementById('error-text').innerText = `Daily Chest Opened! +${reward} Coins`;
+                toast.classList.add('show');
+                
+                setTimeout(() => { 
+                    toast.classList.remove('show');
+                    setTimeout(() => {
+                        toast.style.background = 'var(--error)';
+                        toast.style.borderColor = 'color-mix(in srgb, var(--error) 80%, white)';
+                        toast.style.boxShadow = '0 8px 0 color-mix(in srgb, var(--error) 60%, black), 0 15px 30px rgba(0,0,0,0.5)';
+                    }, 400); 
+                }, 3000);
+
+                setTimeout(() => {
+                    updateChestUI(new Date().toISOString());
+                }, 1500);
+
+            } catch (err) {
+                console.error(err);
+                showError("Network error claiming chest.");
+                updateChestUI(null);
+            }
+        }
+
+        function handleModeClick(mode) {
+            if (mode === 'spellingbee') {
+                window.location.href = 'singleplayer/home.html?mode=spelling_bee';
+            } else if (mode === 'ranked') {
+                openRankedModal();
+            }
+        }
+
+        function openRankedModal() {
+            document.getElementById('ranked-modal-overlay').classList.add('show');
+        }
+
+        function closeRankedModal() {
+            document.getElementById('ranked-modal-overlay').classList.remove('show');
+        }
+
+        function openChallengeModalFromRanked() {
+            if (!isLoggedIn) {
+                return showError("You must be logged in to challenge specific players.");
+            }
+            closeRankedModal();
+            document.getElementById('challenge-modal-overlay').classList.add('show');
+            document.getElementById('target-player-input').focus();
+        }
+
+        function closeChallengeModal() {
+            document.getElementById('challenge-modal-overlay').classList.remove('show');
+            document.getElementById('target-player-input').value = '';
+        }
+
+        function startTimer() {
+            seconds = 0;
+            const timerDisplay = document.getElementById('queue-timer');
+            queueInterval = setInterval(() => {
+                seconds++;
+                const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const secs = (seconds % 60).toString().padStart(2, '0');
+                timerDisplay.innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(queueInterval);
+            document.getElementById('queue-timer').innerText = "00:00";
+        }
+
+        async function startMatchmaking(mode) {
+            closeRankedModal();
+            
+            const userId = isLoggedIn ? (await _supabase.auth.getSession()).data.session.user.id : myGuestId;
+            const isGuest = !isLoggedIn;
+            const queueElo = isGuest ? -1 : currentElo; 
+
+            updateQueueUI(true, mode, "Searching");
+
+            // Clear out any old entry of ours left behind by a closed tab
+            await _supabase.from('ranked_queue').delete().eq('user_id', userId);
+
+            const { data, error } = await _supabase
+                .from('ranked_queue')
+                .insert([{ 
+                    user_id: userId, 
+                    username: currentUsername,
+                    elo: queueElo,
+                    status: 'searching'
+                }])
+                .select();
+
+            if (error) {
+                stopQueueUI();
+                return showError("Failed to join match pool. Try again.");
+            }
+            queueId = data[0].id;
+            queueCreatedAt = data[0].created_at;
+
+            queueSubscription = _supabase
+                .channel(`q_${queueId}`)
+                .on('postgres_changes', { 
+                    event: 'UPDATE', 
+                    schema: 'public', 
+                    table: 'ranked_queue', 
+                    filter: `id=eq.${queueId}` 
+                }, payload => {
+                    if (payload.new.status === 'matched') {
+                        matchFound(payload.new.match_id, 'ranked');
+                    }
+                })
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        checkNearbyPoolPlayers(userId, isGuest);
+                        // Keep looking every few seconds in case two players joined at the same moment
+                        clearInterval(poolRecheckInterval);
+                        poolRecheckInterval = setInterval(() => checkNearbyPoolPlayers(userId, isGuest), 4000);
+                    }
+                });
+        }
+
+        async function checkNearbyPoolPlayers(myId, isGuest) {
+            if (!queueId) return;
+
+            let query = _supabase
+                .from('ranked_queue')
+                .select('*')
+                .eq('status', 'searching')
+                .neq('id', queueId)
+                // Ignore players who probably closed the page without cancelling
+                .gte('created_at', new Date(Date.now() - 3 * 60 * 1000).toISOString())
+                // Only the newer player claims the older one, so two players never grab each other at once
+                .lt('created_at', queueCreatedAt);
+
+            if (isGuest) {
+                query = query.eq('elo', -1);
+            } else {
+                query = query.gte('elo', 0);
+            }
+
+            if (!window.location.href.includes('medotypebeta.wasmer.app')) {
+                query = query.neq('user_id', myId);
+            }
+
+            const { data: opponents } = await query.order('created_at', { ascending: true }).limit(1);
+
+            if (opponents && opponents.length > 0) {
+                const opponent = opponents[0];
+                const sharedMatchId = crypto.randomUUID();
+
+                const { data: matchedOpponent } = await _supabase
+                    .from('ranked_queue')
+                    .update({ status: 'matched', match_id: sharedMatchId })
+                    .eq('id', opponent.id)
+                    .eq('status', 'searching')
+                    .select();
+
+                if (matchedOpponent && matchedOpponent.length > 0) {
+                    await _supabase
+                        .from('ranked_queue')
+                        .update({ status: 'matched', match_id: sharedMatchId })
+                        .eq('id', queueId);
+                }
+            }
+        }
+
+        async function sendDirectChallenge() {
+            if (!isLoggedIn) return; 
+            
+            const targetInput = document.getElementById('target-player-input');
+            const targetName = targetInput.value.trim();
+
+            if (!targetName) return showError("Enter a user's name to invite.");
+            if (targetName.toLowerCase() === currentUsername.toLowerCase()) return showError("You cannot challenge yourself.");
+
+            closeChallengeModal();
+
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) return showError("Please log in to send requests.");
+
+            updateQueueUI(true, 'direct_1v1', 'Awaiting Player');
+
+            const { data, error } = await _supabase
+                .from('1v1_queue')
+                .insert([{
+                    user_id: session.user.id,
+                    username: currentUsername,
+                    target_username: targetName,
+                    status: 'pending'
+                }])
+                .select();
+
+            if (error) {
+                stopQueueUI();
+                return showError("Could not dispatch request.");
+            }
+
+            queueId = data[0].id;
+
+            queueSubscription = _supabase
+                .channel(`direct_${queueId}`)
+                .on('postgres_changes', {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: '1v1_queue',
+                    filter: `id=eq.${queueId}`
+                }, payload => {
+                    if (payload.new.status === 'accepted') {
+                        matchFound(payload.new.match_id, 'direct_1v1');
+                    } else if (payload.new.status === 'declined') {
+                        stopQueueUI();
+                        showError(`${targetName} declined your challenge.`);
+                    }
+                })
+                .subscribe();
+        }
+
+        function updateQueueUI(active, mode, statusLabel) {
+            isQueueing = active;
+            currentMode = mode;
+
+            const gridMenu = document.getElementById('main-menu');
+            const shopBtn = document.getElementById('shop-btn');
+            const queueContainer = document.getElementById('queue-container');
+            const cancelBtn = document.getElementById('cancel-queue-btn');
+
+            if (active) {
+                gridMenu.classList.add('grid-disabled');
+                shopBtn.style.display = 'none';
+                
+                document.getElementById('queue-action-label').innerText = statusLabel;
+                queueContainer.style.display = 'flex';
+                
+                cancelBtn.style.pointerEvents = 'auto';
+                document.querySelector('#queue-status .spinner').style.display = 'block';
+
+                cancelBtn.innerHTML = mode === 'ranked' ? '<i class="fa-solid fa-xmark"></i> Cancel Matchmaking' : '<i class="fa-solid fa-xmark"></i> Cancel Invite';
+                
+                startTimer();
+            }
+        }
+
+        async function stopQueueUI() {
+            const gridMenu = document.getElementById('main-menu');
+            const shopBtn = document.getElementById('shop-btn');
+            const queueContainer = document.getElementById('queue-container');
+
+            isQueueing = false;
+            clearInterval(poolRecheckInterval);
+            
+            gridMenu.classList.remove('grid-disabled');
+            shopBtn.style.display = 'flex';
+            queueContainer.style.display = 'none';
+            stopTimer();
+
+            if (queueId && currentMode) {
+                const tableName = currentMode === 'ranked' ? 'ranked_queue' : '1v1_queue';
+                await _supabase.from(tableName).delete().eq('id', queueId);
+                queueId = null;
+            }
+            
+            if (queueSubscription) {
+                _supabase.removeChannel(queueSubscription);
+                queueSubscription = null;
+            }
+            currentMode = null;
+        }
+
+        function matchFound(matchId, mode) {
+            stopTimer();
+            
+            const cancelBtn = document.getElementById('cancel-queue-btn');
+            cancelBtn.innerHTML = '<i class="fa-solid fa-check"></i> Match Found!';
+            cancelBtn.style.background = 'var(--accent)';
+            cancelBtn.style.borderColor = 'color-mix(in srgb, var(--accent) 60%, black)';
+            cancelBtn.style.boxShadow = '0 6px 0 color-mix(in srgb, var(--accent) 40%, black)';
+            cancelBtn.style.pointerEvents = 'none';
+            
+            document.querySelector('#queue-status .spinner').style.display = 'none';
+            document.getElementById('queue-action-label').innerText = "Connecting...";
+
+            queueId = null; 
+            clearInterval(poolRecheckInterval);
+            if (queueSubscription) {
+                _supabase.removeChannel(queueSubscription);
+                queueSubscription = null;
+            }
+
+            const targetPage = (mode === 'ranked') ? '../pages/ranked/game.html' : '../pages/ranked/1v1.html';
+            setTimeout(() => { window.location.href = `${targetPage}?${matchId}`; }, 1800);
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (queueId && currentMode) {
+                const tableName = currentMode === 'ranked' ? 'ranked_queue' : '1v1_queue';
+                const url = `${SB_URL}/rest/v1/${tableName}?id=eq.${queueId}`;
+                const headers = {
+                    'apikey': SB_KEY,
+                    'Authorization': accessToken ? `Bearer ${accessToken}` : `Bearer ${SB_KEY}`
+                };
+                
+                fetch(url, { method: 'DELETE', headers: headers, keepalive: true });
+            }
+        });
+
+        function createFloatingWords() {
+            const typingWords = [
+                "hello", "goodbye", "client", "wording", "medotype", 
+                "zinc", "mcskully", "practice", "keyboard", "earth", 
+                "people", "germany", "world", "fly", "little", "living", "type", "avatars", "common", "lazy", "json"
+            ];
+            const bgContainer = document.getElementById('background-words');
+            const numWords = 35; 
+
+            for (let i = 0; i < numWords; i++) {
+                let wordEl = document.createElement('div');
+                wordEl.classList.add('floating-word');
+                wordEl.innerText = typingWords[Math.floor(Math.random() * typingWords.length)];
+                wordEl.style.top = Math.random() * 100 + 'vh';
+                
+                let duration = Math.random() * 25 + 15;
+                wordEl.style.animationDuration = duration + 's';
+                
+                let delay = Math.random() * -40; 
+                wordEl.style.animationDelay = delay + 's';
+                
+                wordEl.style.fontSize = (Math.random() * 2 + 1) + 'rem';
+                wordEl.style.opacity = Math.random() * 0.05 + 0.03; 
+                
+                bgContainer.appendChild(wordEl);
+            }
+        }
+
+        function initInteractiveDots() {
+            const canvas = document.getElementById('interactive-dot-bg');
+            const ctx = canvas.getContext('2d');
+            let dots = [];
+            const spacing = 32; 
+            let mouse = { x: -1000, y: -1000, radius: 140 };
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                createGrid();
+            }
+
+            function createGrid() {
+                dots = [];
+                const computed = getComputedStyle(document.documentElement);
+                const dotColor = computed.getPropertyValue('--text-bright').trim() || '#ffffff';
+                const accentColor = computed.getPropertyValue('--accent').trim();
+
+                for (let x = spacing / 2; x < canvas.width; x += spacing) {
+                    for (let y = spacing / 2; y < canvas.height; y += spacing) {
+                        dots.push({ x, y, baseX: x, baseY: y, dotColor, accentColor });
+                    }
+                }
+            }
+
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+
+            window.addEventListener('mouseleave', () => {
+                mouse.x = -1000;
+                mouse.y = -1000;
+            });
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                for (let i = 0; i < dots.length; i++) {
+                    const d = dots[i];
+                    const dx = mouse.x - d.baseX;
+                    const dy = mouse.y - d.baseY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    let size = 1.5;
+                    let alpha = 0.06;
+                    let useAccent = false;
+
+                    if (distance < mouse.radius) {
+                        const approachFactor = (mouse.radius - distance) / mouse.radius;
+                        size = 1.5 + approachFactor * 3.5; 
+                        alpha = 0.06 + approachFactor * 0.45;
+                        useAccent = true;
+                        
+                        // Subtle displacement away from cursor
+                        d.x = d.baseX - (dx / distance) * (approachFactor * 8);
+                        d.y = d.baseY - (dy / distance) * (approachFactor * 8);
+                    } else {
+                        // Smoothly snap back to origin point
+                        d.x += (d.baseX - d.x) * 0.1;
+                        d.y += (d.baseY - d.y) * 0.1;
+                    }
+
+                    ctx.fillStyle = useAccent ? d.accentColor : d.dotColor;
+                    ctx.globalAlpha = alpha;
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                requestAnimationFrame(render);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            render();
+            
+            // Watch for theme variation updates updates
+            const observer = new MutationObserver(createGrid);
+            observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+        }
+
+        const shopBtn = document.getElementById('shop-btn');
+        if (shopBtn) {
+            shopBtn.addEventListener('click', function() {
+                if (!isLoggedIn) return;
+                window.location.href = '/pages/shop/index.html'; 
+            });
+        }
+
+        loadUserProfile();
+        createFloatingWords();
+        initInteractiveDots();
+    </script>
+</body>
+</html>

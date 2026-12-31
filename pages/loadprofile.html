@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeDoType | User Profile</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../data/css/root.css">
+    <script src="../data/js/theme.js"></script>
+    <style>
+        body {
+            background-color: var(--bg);
+            color: var(--text-bright);
+            font-family: var(--font);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #msg { 
+            text-align: center; 
+            padding: 50px; 
+            color: var(--text-faded); 
+            font-style: italic; 
+            font-size: 1.2rem; 
+        }
+
+        #profile-view { 
+            display: none; 
+            width: 100%; 
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* --- Profile Header Section --- */
+        .profile-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            text-align: left;
+        }
+
+        .avatar-container {
+            width: 80px;
+            height: 80px;
+            background: rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.05);
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .profile-details h2 { margin: 0 0 0.2rem 0; font-weight: 800; font-size: 1.6rem; letter-spacing: -0.02em; }
+        .profile-details p { color: var(--text-faded); font-size: 0.9rem; margin: 0; }
+
+        .level-badge {
+            background: var(--accent);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            margin-left: 8px;
+            vertical-align: middle;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .xp-container {
+            margin-top: 10px;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .xp-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: #a855f7;
+            width: 0%;
+            transition: width 0.8s ease;
+        }
+
+        .xp-label {
+            font-size: 0.7rem;
+            color: var(--text-faded);
+            margin-top: 4px;
+            display: block;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        /* --- Profile Actions (Add Friend) --- */
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-secondary {
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: var(--font);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: transparent;
+        }
+
+        .analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .analytics-header h1 {
+            margin: 0;
+            font-weight: 800;
+            font-size: 1.8rem;
+        }
+
+        .mode-nav {
+            display: inline-flex;
+            background: var(--card-bg);
+            padding: 6px;
+            border-radius: 12px;
+            gap: 5px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-faded);
+            font-family: var(--font);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--bg);
+            color: var(--accent);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 1.8rem 1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-2px); }
+
+        .stat-label {
+            color: var(--text-faded);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            margin-bottom: 10px;
+            display: block;
+            font-weight: 600;
+        }
+
+        .stat-value { font-size: 2.2rem; font-weight: 800; color: var(--accent); }
+        .stat-sub { font-size: 0.85rem; color: var(--text-faded); margin-top: 5px; }
+
+        .inventory-container {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            margin-bottom: 2rem;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 16px;
+            margin-top: 15px;
+        }
+
+        .inventory-card {
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .inventory-card.equipped { border-color: var(--accent); background: rgba(255, 255, 255, 0.02); }
+
+        .inventory-avatar-container {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.2);
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .inventory-avatar-img { width: 100%; height: 100%; object-fit: cover; }
+        .inventory-item-name { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-bright); margin: 0; letter-spacing: 0.02em; }
+        .equipped-badge {
+            position: absolute; bottom: -6px; background: #10b981; color: white;
+            font-size: 0.6rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        .history-container {
+            background: var(--card-bg); border-radius: 20px; padding: 1.5rem;
+            text-align: left; border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { color: var(--text-faded); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        td { padding: 15px 12px; font-size: 0.95rem; border-bottom: 1px solid rgba(255,255,255,0.02); }
+        .no-data { padding: 40px; text-align: center; color: var(--text-faded); font-style: italic; }
+
+        @media (max-width: 650px) {
+            .profile-card { flex-direction: column; gap: 1.5rem; text-align: center; }
+            .profile-info { flex-direction: column; text-align: center; }
+            .profile-actions { flex-direction: column; width: 100%; }
+            .analytics-header { flex-direction: column; gap: 1rem; }
+            .xp-container { margin: 10px auto 0 auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="msg">Loading profile...</div>
+
+        <div id="profile-view">
+            <div class="profile-card">
+                <div class="profile-info">
+                    <div class="avatar-container">
+                        <img id="profile-img" src="" alt="Avatar" class="avatar-img" onerror="this.src='../data/images/default.png';">
+                        <i id="profile-fallback" class="fa-solid fa-user" style="font-size: 2rem; color: var(--text-faded);"></i>
+                    </div>
+                    <div class="profile-details">
+                        <h2 id="p-name">Username <span id="p-level" class="level-badge">Lvl 1</span></h2>
+                        <p id="p-joined"><i class="fa-solid fa-calendar-days" style="font-size: 0.8rem; margin-right: 5px;"></i> Loading details...</p>
+                        <div class="xp-container">
+                            <div class="xp-bar-bg"><div id="xp-bar-fill" class="xp-bar-fill"></div></div>
+                            <span id="xp-label" class="xp-label">0 / 500 XP</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="profile-actions" id="action-container" style="display: none;">
+                    <button id="friend-btn" class="btn-secondary" onclick="sendFriendRequest()">
+                        <i class="fa-solid fa-user-plus"></i> Add Friend
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div class="analytics-header">
+                    <h1>Analytics</h1>
+                    <div class="mode-nav" id="mode-nav"></div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card"><span class="stat-label">Ranked Elo</span><div class="stat-value" id="user-elo">--</div><div class="stat-sub">Competitive Rating</div></div>
+                    <div class="stat-card"><span class="stat-label">Coins</span><div class="stat-value" id="user-coins">--</div><div class="stat-sub">Wallet Balance</div></div>
+                    <div class="stat-card"><span class="stat-label">Best WPM</span><div class="stat-value" id="best-wpm">-</div><div class="stat-sub">Highest Record</div></div>
+                    <div class="stat-card"><span class="stat-label">Avg. WPM</span><div class="stat-value" id="avg-wpm">-</div><div class="stat-sub">Last 10 tests</div></div>
+                    <div class="stat-card"><span class="stat-label">Avg. Accuracy</span><div class="stat-value" id="avg-acc">-</div><div class="stat-sub">Last 10 tests</div></div>
+                </div>
+            </div>
+
+            <div class="inventory-container">
+                <span class="stat-label" style="margin-left: 5px;"><i class="fa-solid fa-box-open" style="color: var(--accent); margin-right: 6px;"></i> Avatar Inventory</span>
+                <div class="inventory-grid" id="inventory-grid"></div>
+            </div>
+
+            <div class="history-container">
+                <span class="stat-label" style="margin-left: 12px; margin-bottom: 15px;">Recent History (Max 10)</span>
+                <table id="history-table">
+                    <thead><tr><th>WPM</th><th>Accuracy</th><th>Date</th></tr></thead>
+                    <tbody id="history-body"></tbody>
+                </table>
+                <div id="no-data-msg" class="no-data" style="display: none;">No tests completed in this mode yet.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SB_URL = 'https://vytsbblyrkdcakovhzyx.supabase.co';
+        const SB_KEY = 'sb_publishable_TuE2_I-wAEOy7hH8xJPHSQ_97H6-UDd';
+        const _supabase = supabase.createClient(SB_URL, SB_KEY);
+
+        let availableModes = [];
+        let targetUserId = null;
+        let loggedInUserId = null;
+
+        function fixSrcPath(src) {
+            if (!src) return '../data/images/default.png';
+            if (src.startsWith('../../')) return src.substring(3);
+            return src;
+        }
+
+        async function loadProfileFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            const username = params.get('username');
+            const view = document.getElementById('profile-view');
+            const msg = document.getElementById('msg');
+
+            if (!username) { msg.innerText = "No user specified."; return; }
+
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (session) loggedInUserId = session.user.id;
+
+            try {
+                const { data: profile, error: pErr } = await _supabase
+                    .from('profiles')
+                    .select('id, username, updated_at, elo, coins, avatar_id, unlocked_avatars, xp, level')
+                    .ilike('username', username)
+                    .single();
+
+                if (pErr || !profile) { msg.innerText = `User "${username}" not found.`; return; }
+
+                targetUserId = profile.id;
+                
+                // Show Friend button if logged in and looking at someone else
+                if (loggedInUserId && loggedInUserId !== targetUserId) {
+                    document.getElementById('action-container').style.display = 'flex';
+                    checkFriendStatus();
+                }
+
+                const activeAvatarId = profile.avatar_id || "default";
+                const unlockedAvatars = profile.unlocked_avatars || ["default"];
+                const currentLevel = profile.level || 1;
+                const currentXp = profile.xp || 0;
+
+                const { data: items } = await _supabase.from('items').select('*');
+                const catalog = items || [];
+
+                msg.style.display = 'none';
+                view.style.display = 'flex';
+                document.getElementById('p-name').innerHTML = `${profile.username} <span id="p-level" class="level-badge">Lvl ${currentLevel}</span>`;
+                document.getElementById('user-elo').innerText = profile.elo ?? 0;
+                document.getElementById('user-coins').innerText = profile.coins ?? 0;
+
+                const xpNeeded = currentLevel * 500;
+                const xpPercentage = Math.min((currentXp / xpNeeded) * 100, 100);
+                document.getElementById('xp-label').innerText = `${currentXp} / ${xpNeeded} XP`;
+                setTimeout(() => { document.getElementById('xp-bar-fill').style.width = `${xpPercentage}%`; }, 100);
+                
+                const joinDate = new Date(profile.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+                document.getElementById('p-joined').innerHTML = `<i class="fa-solid fa-calendar-days" style="font-size: 0.8rem; margin-right: 5px;"></i> Member since ${joinDate}`;
+
+                const imgEl = document.getElementById('profile-img');
+                const fallbackEl = document.getElementById('profile-fallback');
+                
+                const matchedAvatar = catalog.find(item => item.id === activeAvatarId);
+                imgEl.src = matchedAvatar ? fixSrcPath(matchedAvatar.src) : '../data/images/default.png';
+                imgEl.style.display = 'block';
+                fallbackEl.style.display = 'none';
+
+                renderInventory(unlockedAvatars, activeAvatarId, catalog);
+                initModes();
+
+            } catch (err) {
+                console.error(err);
+                msg.innerText = "Error loading profile assets.";
+            }
+        }
+
+        async function checkFriendStatus() {
+            const btn = document.getElementById('friend-btn');
+            const { data, error } = await _supabase
+                .from('friends')
+                .select('*')
+                .or(`and(requester_id.eq.${loggedInUserId},receiver_id.eq.${targetUserId}),and(requester_id.eq.${targetUserId},receiver_id.eq.${loggedInUserId})`)
+                .maybeSingle();
+
+            if (data) {
+                if (data.status === 'accepted') {
+                    btn.innerHTML = `<i class="fa-solid fa-user-check"></i> Friends`;
+                    btn.disabled = true;
+                } else if (data.status === 'pending') {
+                    if (data.requester_id === loggedInUserId) {
+                        btn.innerHTML = `<i class="fa-solid fa-clock"></i> Request Sent`;
+                        btn.disabled = true;
+                    } else {
+                        // We received it but haven't accepted (should go to account page, but let's just indicate pending)
+                        btn.innerHTML = `<i class="fa-solid fa-inbox"></i> Has Requested You`;
+                        btn.disabled = true;
+                    }
+                }
+            }
+        }
+
+        async function sendFriendRequest() {
+            const btn = document.getElementById('friend-btn');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Sending...`;
+            
+            const { error } = await _supabase.from('friends').insert({
+                requester_id: loggedInUserId,
+                receiver_id: targetUserId,
+                status: 'pending'
+            });
+
+            if (!error) {
+                btn.innerHTML = `<i class="fa-solid fa-clock"></i> Request Sent`;
+                btn.disabled = true;
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error`;
+                setTimeout(() => { btn.innerHTML = `<i class="fa-solid fa-user-plus"></i> Add Friend`; }, 2000);
+            }
+        }
+
+        function renderInventory(unlockedAvatars, activeAvatarId, catalog) {
+            const grid = document.getElementById('inventory-grid');
+            grid.innerHTML = '';
+            let itemsList = Array.isArray(unlockedAvatars) ? unlockedAvatars : ["default"];
+            if (itemsList.length === 0) itemsList = ["default"];
+
+            itemsList.forEach(avatarId => {
+                const itemMetadata = catalog.find(i => i.id === avatarId);
+                const isEquipped = avatarId === activeAvatarId;
+                const card = document.createElement('div');
+                card.className = isEquipped ? 'inventory-card equipped' : 'inventory-card';
+
+                const avatarContainer = document.createElement('div');
+                avatarContainer.className = 'inventory-avatar-container';
+                const img = document.createElement('img');
+                img.className = 'inventory-avatar-img';
+                img.src = itemMetadata ? fixSrcPath(itemMetadata.src) : '../data/images/default.png';
+                img.onerror = () => { img.src = '../data/images/default.png'; };
+                avatarContainer.appendChild(img);
+                card.appendChild(avatarContainer);
+
+                const nameEl = document.createElement('p');
+                nameEl.className = 'inventory-item-name';
+                nameEl.innerText = itemMetadata ? itemMetadata.name : 'Default';
+                card.appendChild(nameEl);
+
+                if (isEquipped) {
+                    const badge = document.createElement('span');
+                    badge.className = 'equipped-badge';
+                    badge.innerText = 'Equipped';
+                    card.appendChild(badge);
+                }
+                grid.appendChild(card);
+            });
+        }
+
+        async function initModes() {
+            try {
+                const response = await fetch('../data/json/modelist.json');
+                if(!response.ok) throw new Error("Could not fetch modes");
+                const allModes = await response.json();
+                availableModes = allModes.filter(mode => mode.isSaved === true);
+                buildNav();
+                if (availableModes.length > 0) fetchAnalytics(availableModes[0].id);
+            } catch (e) {
+                document.getElementById('no-data-msg').innerText = "Error loading dynamic game modes.";
+                document.getElementById('no-data-msg').style.display = 'block';
+            }
+        }
+
+        function buildNav() {
+            const nav = document.getElementById('mode-nav');
+            nav.innerHTML = '';
+            availableModes.forEach((mode, index) => {
+                const btn = document.createElement('button');
+                btn.className = index === 0 ? 'mode-btn active' : 'mode-btn';
+                btn.innerText = mode.label;
+                btn.onclick = () => fetchAnalytics(mode.id, btn);
+                nav.appendChild(btn);
+            });
+        }
+
+        async function fetchAnalytics(modeId, btnElement) {
+            if (btnElement) {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btnElement.classList.add('active');
+            }
+            if (!targetUserId) return;
+            const { data, error } = await _supabase
+                .from('scores').select('*').eq('user_id', targetUserId)
+                .eq('mode', modeId).order('created_at', { ascending: false }).limit(10); 
+            if (!error) updateUI(data);
+        }
+
+        function updateUI(data) {
+            const historyBody = document.getElementById('history-body');
+            const noDataMsg = document.getElementById('no-data-msg');
+            const table = document.getElementById('history-table');
+            historyBody.innerHTML = '';
+
+            if (!data || data.length === 0) {
+                document.getElementById('best-wpm').innerText = '-';
+                document.getElementById('avg-wpm').innerText = '-';
+                document.getElementById('avg-acc').innerText = '-';
+                noDataMsg.style.display = 'block';
+                table.style.display = 'none';
+                return;
+            }
+
+            noDataMsg.style.display = 'none';
+            table.style.display = 'table';
+            const best = Math.max(...data.map(s => s.wpm));
+            const avgWpm = Math.round(data.reduce((acc, curr) => acc + curr.wpm, 0) / data.length);
+            const avgAcc = Math.round(data.reduce((acc, curr) => acc + curr.accuracy, 0) / data.length);
+
+            document.getElementById('best-wpm').innerText = best;
+            document.getElementById('avg-wpm').innerText = avgWpm;
+            document.getElementById('avg-acc').innerText = avgAcc + '%';
+
+            data.forEach(score => {
+                const date = new Date(score.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                const row = `<tr>
+                        <td style="color: var(--accent); font-weight: 800;">${score.wpm}</td>
+                        <td>${score.accuracy}%</td>
+                        <td style="color: var(--text-faded); font-size: 0.8rem;">${date}</td>
+                    </tr>`;
+                historyBody.innerHTML += row;
+            });
+        }
+
+        window.onload = loadProfileFromURL;
+    </script>
+</body>
+</html>

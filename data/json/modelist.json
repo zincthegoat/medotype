@@ -1,0 +1,90 @@
+[
+    {
+        "id": "time_15",
+        "label": "15s Timed",
+        "type": "time",
+        "value": 15,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 150,
+        "icon": "fa-clock",
+        "isSaved": true,
+        "script": ""
+    },
+    {
+        "id": "time_60",
+        "label": "60s Timed",
+        "type": "time",
+        "value": 60,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 250,
+        "icon": "fa-hourglass-half",
+        "isSaved": true,
+        "script": ""
+    },
+    {
+        "id": "words_15",
+        "label": "15 Words",
+        "type": "words",
+        "value": 15,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 15,
+        "icon": "fa-font",
+        "isSaved": true,
+        "script": ""
+    },
+    {
+        "id": "words_30",
+        "label": "30 Words",
+        "type": "words",
+        "value": 30,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 30,
+        "icon": "fa-file-lines",
+        "isSaved": true,
+        "script": ""
+    },
+    {
+        "id": "blitz",
+        "label": "Blitz",
+        "type": "time",
+        "value": 5,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 100,
+        "icon": "fa-bolt",
+        "isSaved": true,
+        "script": ""
+    },
+    {
+        "id": "spelling_bee",
+        "label": "Spelling Bee",
+        "type": "single",
+        "value": 1,
+        "wordpool": "../data/json/wordlists/spellingbee.json",
+        "renderCount": 1,
+        "icon": "fa-spell-check",
+        "isSaved": true,
+        "script": "spelling_bee"
+    },
+    {
+        "id": "sudden_death",
+        "label": "Sudden Death",
+        "type": "time",
+        "value": 45,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 150,
+        "icon": "fa-skull",
+        "isSaved": false,
+        "script": "sudden_death"
+    },
+    {
+        "id": "blind_mode",
+        "label": "Blind Mode",
+        "type": "words",
+        "value": 20,
+        "wordpool": "../data/json/wordlistcommon.json",
+        "renderCount": 20,
+        "icon": "fa-eye-slash",
+        "isSaved": false,
+        "script": "blind"
+    }
+]

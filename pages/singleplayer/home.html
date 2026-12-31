@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeDoType | Singleplayer</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../../data/css/root.css">
+<script src="singleplayer.js" defer></script>
+    <script src="../../data/js/theme.js"></script>
+    <style>
+        body { background-color: var(--bg); color: var(--text-bright); font-family: var(--font); margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        #app { width: 100%; max-width: 850px; text-align: center; padding: 2rem; position: relative; }
+        
+        #nav { margin-bottom: 3rem; display: inline-flex; background: var(--card-bg); padding: 6px; border-radius: 12px; gap: 5px; align-items: center; }
+        
+        .header-stats { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 40px; 
+            width: 100%; 
+            margin-bottom: 2rem; 
+            height: 2rem; 
+        }
+        
+        .stat-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--text-faded);
+            min-width: 90px;
+            justify-content: center;
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .stat-box i { color: var(--accent); font-size: 1.1rem; }
+        
+        #combo-stat { transition: transform 0.1s; }
+        #combo-stat.broken { color: var(--error); transform: translateX(-5px); }
+        #combo-stat.broken i { color: var(--error); }
+
+        #typing-viewport { height: 90px; overflow: hidden; position: relative; margin-bottom: 2rem; }
+        #word-container { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; position: relative; top: 0; transition: top 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .word { 
+            font-size: 2rem; 
+            font-weight: 400; 
+            color: var(--text-faded); 
+            letter-spacing: -0.02em; 
+            position: relative; 
+            display: inline-block; 
+            white-space: nowrap;  
+        }        
+        .letter { position: relative; transition: color 0.1s ease; }
+        .letter.correct { color: var(--text-bright); }
+        .letter.incorrect { color: var(--error); border-bottom: 2px solid var(--error); }
+        
+        /* Alternate Mode Scripts Visual Modifications */
+        .mode-blind .letter.correct { color: transparent !important; }
+        .mode-blind .letter.incorrect { color: var(--error) !important; border-bottom: 2px solid transparent; }
+
+        /* The Caret (Cursor) */
+        .letter.active-char::before {
+            content: ''; 
+            position: absolute; 
+            left: -2px; 
+            top: 15%; 
+            height: 70%; 
+            width: 2px;
+            background-color: var(--accent); 
+            animation: blink 1s infinite;
+            border-radius: 2px;
+        }
+        .word.active-end::after {
+            content: ''; 
+            position: absolute; 
+            right: -6px; 
+            top: 15%; 
+            height: 70%; 
+            width: 2px;
+            background-color: var(--accent); 
+            animation: blink 1s infinite;
+            border-radius: 2px;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        
+        #results-screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card-bg); padding: 3rem; border-radius: 24px; width: 100%; max-width: 400px; display: none; box-shadow: 0 20px 40px rgba(0,0,0,0.4); z-index: 10; }
+        .stat-val { font-size: 4rem; font-weight: 600; color: var(--accent); margin: 0; }
+        .stat-label { color: var(--text-faded); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.1em; }
+        
+        #restart-btn { margin-top: 2rem; background: var(--accent); color: white; border: none; padding: 12px 30px; border-radius: 10px; font-family: var(--font); font-weight: 600; cursor: pointer; width: 100%; transition: 0.2s; }
+        #restart-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        .hidden { visibility: hidden; opacity: 0; }
+
+        /* Spelling Bee Mode */
+        #spelling-bee-prompt {
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-faded);
+            margin-bottom: 0.9rem;
+            transition: color 0.2s;
+        }
+        body.bee-mode #typing-viewport { height: 110px; cursor: pointer; }
+        body.bee-mode #word-container { height: 100%; }
+        body.bee-mode #mode-stat-container { color: var(--text-bright); min-width: 120px; }
+        #word-container .word.spelling-word { font-size: 3.4rem; font-weight: 600; letter-spacing: 0.02em; }
+        .word.bee-hidden { color: var(--text-faded); opacity: 0.35; letter-spacing: 0.25em; }
+        .word.bee-reveal { animation: beeReveal 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+        @keyframes beeReveal { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .word.bee-done .letter.correct { color: #10b981; transition: color 0.15s; }
+        .word.bee-done { animation: beeDone 0.4s ease; }
+        @keyframes beeDone { 50% { transform: scale(1.08); } }
+        .word.shake { animation: beeShake 0.3s; }
+        @keyframes beeShake {
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .bee-count {
+            display: inline-block;
+            font-size: 5.5rem;
+            line-height: 1;
+            font-weight: 700;
+            color: var(--accent);
+            animation: beePop 0.75s ease-out forwards;
+        }
+        .bee-count.shake { animation: beeShake 0.3s; opacity: 1; }
+        @keyframes beePop {
+            0%   { transform: scale(1.7); opacity: 0; }
+            25%  { transform: scale(1);   opacity: 1; }
+            100% { transform: scale(0.85); opacity: 0.15; }
+        }
+        #spelling-bee-prompt.go { color: #10b981; transform: scale(1.15); }
+        #spelling-bee-hint {
+            margin-top: 1.2rem;
+            font-size: 0.8rem;
+            color: var(--text-faded);
+        }
+        #spelling-bee-hint kbd {
+            background: var(--card-bg);
+            padding: 3px 9px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.08);
+            font-family: var(--font);
+            font-weight: 600;
+        }
+        .restart-hint { margin-top: 1.5rem; font-size: 0.78rem; color: var(--text-faded); opacity: 0.7; }
+        .restart-hint kbd { background: var(--card-bg); padding: 2px 8px; border-radius: 6px; font-family: var(--font); }
+        body.bee-mode .restart-hint { display: none; }
+
+        .mode-settings-container { display: flex; justify-content: center; margin-bottom: 3rem; position: relative; z-index: 50; }
+        .mode-group { display: flex; background: var(--card-bg); padding: 4px; border-radius: 10px; gap: 2px; align-items: center; }
+        .mode-item { padding: 8px 16px; font-size: 0.85rem; font-weight: 600; color: var(--text-faded); cursor: pointer; border-radius: 8px; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+        .mode-item:hover { color: var(--text-bright); }
+        .mode-item.active { color: var(--accent); background: rgba(255, 255, 255, 0.03); }
+        .mode-item.blitz-active { color: #ff4500; text-shadow: 0 0 10px rgba(255, 69, 0, 0.3); }
+        .mode-item i { font-size: 0.8rem; }
+
+        /* Dynamic More Layout Overlay Options */
+        .dropdown-wrapper { position: relative; display: inline-block; }
+        .dropdown-menu { 
+            display: none; 
+            position: absolute; 
+            top: 115%; 
+            right: 0; 
+            background: var(--card-bg); 
+            border-radius: 10px; 
+            padding: 6px; 
+            box-shadow: 0 12px 28px rgba(0,0,0,0.45); 
+            border: 1px solid rgba(255,255,255,0.04); 
+            flex-direction: column; 
+            gap: 2px; 
+            min-width: 145px; 
+        }
+        .dropdown-menu.show { display: flex; }
+        .dropdown-menu .mode-item { justify-content: flex-start; width: 100%; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <div class="mode-settings-container">
+            <div class="mode-group" id="mode-nav"></div>
+        </div>
+        
+        <div class="header-stats">
+            <div id="mode-stat-container" class="stat-box">
+                <i id="mode-icon" class="fa-solid fa-clock"></i> <span id="stat-val">--</span>
+            </div>
+            <div id="live-wpm-container" class="stat-box">
+                <i class="fa-solid fa-bolt"></i> <span id="wpm-val">0</span>
+            </div>
+            <div id="combo-stat" class="stat-box">
+                <i class="fa-solid fa-fire"></i> <span id="combo-val">0</span>
+            </div>
+        </div>
+
+        <p id="spelling-bee-prompt" class="hidden">One word. One shot.</p>
+
+        <div id="typing-viewport">
+            <div id="word-container"></div>
+        </div>
+
+        <p id="spelling-bee-hint" class="hidden"></p>
+        <p class="restart-hint"><kbd>Tab</kbd> to restart</p>
+
+        <div id="results-screen">
+            <p class="stat-label">Words Per Minute</p>
+            <h1 class="stat-val" id="wpm-display">0</h1>
+            <p class="stat-label" id="acc-display" style="margin-top: 10px;">Acc: 0%</p>
+            <button id="restart-btn" onclick="resetGame()">Restart</button>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeDoType | Settings</title>
+    
+    <link rel="stylesheet" href="../data/css/root.css">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            background-color: var(--bg); 
+            color: var(--text-bright);
+            font-family: var(--font);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            gap: 1rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .gear-icon {
+            font-size: 2.5rem;
+            color: var(--accent);
+        }
+
+        .settings-section {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .settings-section h2 {
+            margin-top: 0;
+            font-size: 1.25rem;
+            color: var(--text-faded);
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Coming Soon Badge */
+        .soon-badge {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-left: 0.5rem;
+            border: 1px solid var(--accent);
+        }
+
+        /* Dimmed state for upcoming features */
+        .section-disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* Theme Grid */
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .theme-card {
+            background: var(--bg);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .theme-card:hover {
+            border-color: var(--text-faded);
+        }
+
+        .theme-card.active {
+            border-color: var(--accent);
+        }
+
+        .theme-colors {
+            display: flex;
+            gap: 5px;
+        }
+
+        .color-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+        }
+
+        .theme-name {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-bright);
+        }
+
+        /* Load More Button */
+        .load-more-btn {
+            display: block;
+            margin: 1.5rem auto 0 auto;
+            background-color: var(--bg);
+            color: var(--text-bright);
+            border: 1px solid var(--text-faded);
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-family: var(--font);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .load-more-btn:hover {
+            background-color: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+        }
+
+        /* Sounds & Toggles */
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .setting-info {
+            flex: 1;
+            padding-right: 1rem;
+        }
+
+        .setting-info h3 {
+            margin: 0 0 0.25rem 0;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .setting-info p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-faded);
+        }
+
+        .setting-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Volume Range Slider */
+        .volume-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 120px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--bg);
+            outline: none;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .volume-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+            transition: transform 0.1s;
+        }
+
+        .volume-slider::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .volume-text {
+            font-size: 0.85rem;
+            color: var(--text-bright);
+            width: 35px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        select {
+            background-color: var(--bg);
+            color: var(--text-bright);
+            border: 1px solid var(--text-faded);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-family: var(--font);
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        select:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--bg);
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid var(--text-faded);
+        }
+        .slider:before {
+            position: absolute; content: "";
+            height: 16px; width: 16px; left: 3px; bottom: 3px;
+            background-color: var(--text-faded);
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--accent); border-color: var(--accent); }
+        input:checked + .slider:before {
+            transform: translateX(20px);
+            background-color: var(--bg);
+        }
+        input:disabled + .slider {
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <i class="fa-solid fa-gear gear-icon"></i>
+            <h1>Settings</h1>
+        </header>
+
+        <div class="settings-section">
+            <h2><i class="fa-solid fa-palette"></i> Appearance</h2>
+            <div class="theme-grid" id="themeGrid"></div>
+            <button id="loadMoreBtn" class="load-more-btn">Load More Themes</button>
+        </div>
+
+        <div class="settings-section">
+            <h2><i class="fa-solid fa-sliders"></i> General</h2>
+            
+            <div class="setting-row section-disabled">
+                <div class="setting-info">
+                    <h3>Language <span class="soon-badge">Coming Soon</span></h3>
+                    <p>Select your preferred interface display language</p>
+                </div>
+                <select id="languageSelect" disabled>
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="de">Deutsch</option>
+                </select>
+            </div>
+
+            <div class="setting-row section-disabled">
+                <div class="setting-info">
+                    <h3>Font Size <span class="soon-badge">Coming Soon</span></h3>
+                    <p>Adjust global font text layouts</p>
+                </div>
+                <select id="fontSizeSelect" disabled>
+                    <option value="small">Small</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="large">Large</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <h2><i class="fa-solid fa-volume-high"></i> Audio</h2>
+            
+            <div class="setting-row">
+                <div class="setting-info">
+                    <h3>Lobby Music</h3>
+                    <p>Play atmospheric background music while in menus</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="musicToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="setting-row" id="volumeRow">
+                <div class="setting-info">
+                    <h3>Music Volume</h3>
+                    <p>Adjust the background lobby track balance</p>
+                </div>
+                <div class="setting-control">
+                    <input type="range" id="musicVolume" class="volume-slider" min="0" max="100" value="15">
+                    <span id="volumeVal" class="volume-text">15%</span>
+                </div>
+            </div>
+
+            <div class="setting-row section-disabled" style="border-top: 1px solid rgba(255,255,255,0.05); margin-top: 0.5rem; padding-top: 1.5rem;">
+                <div class="setting-info">
+                    <h3>Typing Sounds <span class="soon-badge">Coming Soon</span></h3>
+                    <p>Play a sound on every keystroke</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="soundToggle" disabled>
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="setting-row section-disabled">
+                <div class="setting-info">
+                    <h3>Sound Pack <span class="soon-badge">Coming Soon</span></h3>
+                    <p>Choose your keyboard switch style</p>
+                </div>
+                <select id="soundPack" disabled>
+                    <option value="mechanical">Mechanical (Blue Switches)</option>
+                    <option value="thock">Thocky (Linear Switches)</option>
+                    <option value="typewriter">Vintage Typewriter</option>
+                    <option value="soft">Soft Cherry Brown</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const themes = [
+            { id: 'default', name: 'Default', bg: '#0f172a', accent: '#3b82f6' },
+            { id: 'theme-carbon', name: 'Carbon', bg: '#151515', accent: '#f5e076' },
+            { id: 'theme-sakura', name: 'Sakura', bg: '#181013', accent: '#f43f5e' },
+            { id: 'theme-nordic', name: 'Frost', bg: '#0b131a', accent: '#22d3ee' },
+            { id: 'theme-emerald', name: 'Emerald', bg: '#09110e', accent: '#10b981' },
+            { id: 'theme-dracula', name: 'Dracula', bg: '#1e1e2e', accent: '#cba6f7' },
+            { id: 'theme-gruvbox', name: 'Gruvbox', bg: '#1d2021', accent: '#fe8019' },
+            { id: 'theme-monokai', name: 'Monokai', bg: '#272822', accent: '#f92672' },
+            { id: 'theme-lavender', name: 'Lavender', bg: '#1e1b29', accent: '#80deea' },
+{ id: 'theme-solarized', name: 'Solarized', bg: '#002b36', accent: '#268bd2' },
+            { id: 'theme-synthwave', name: 'Synthwave', bg: '#26142c', accent: '#2de2e6' },
+            { id: 'theme-rosepine', name: 'Rosé Pine', bg: '#191724', accent: '#ebbcba' },
+            { id: 'theme-retro', name: 'Retro Amber', bg: '#0d0700', accent: '#ff9900' }
+        ];
+
+        const themeGrid = document.getElementById('themeGrid');
+        const loadMoreBtn = document.getElementById('loadMoreBtn');
+        const savedTheme = localStorage.getItem('user-theme') || 'default';
+
+        let themesDisplayed = 6;
+        const chunkSize = 6;
+
+        // Smart edge case: if the user's active theme is further down the list, 
+        // expand visible chunks immediately so their choice isn't hidden on load.
+        const activeThemeIndex = themes.findIndex(t => t.id === savedTheme);
+        if (activeThemeIndex >= themesDisplayed) {
+            themesDisplayed = Math.ceil((activeThemeIndex + 1) / chunkSize) * chunkSize;
+        }
+
+        if (savedTheme !== 'default') document.body.className = savedTheme;
+
+        // Render themes systematically up to the tracking layout count limit
+        function renderThemes() {
+            themeGrid.innerHTML = '';
+            const limit = Math.min(themesDisplayed, themes.length);
+
+            for (let i = 0; i < limit; i++) {
+                const theme = themes[i];
+                const card = document.createElement('div');
+                card.className = `theme-card ${savedTheme === theme.id ? 'active' : ''}`;
+                card.setAttribute('data-id', theme.id);
+                card.onclick = () => setTheme(theme.id);
+                
+                card.innerHTML = `
+                    <div class="theme-colors">
+                        <div class="color-dot" style="background: ${theme.bg}; border: 1px solid var(--text-faded)"></div>
+                        <div class="color-dot" style="background: ${theme.accent}"></div>
+                    </div>
+                    <div class="theme-name">${theme.name}</div>
+                `;
+                themeGrid.appendChild(card);
+            }
+
+            // Hide the pagination block if no remaining elements match criteria
+            if (themesDisplayed >= themes.length) {
+                loadMoreBtn.style.display = 'none';
+            } else {
+                loadMoreBtn.style.display = 'block';
+            }
+        }
+
+        loadMoreBtn.addEventListener('click', () => {
+            themesDisplayed += chunkSize;
+            renderThemes();
+        });
+
+        function setTheme(themeId) {
+            document.body.className = themeId === 'default' ? '' : themeId;
+            localStorage.setItem('user-theme', themeId);
+
+            const cards = document.querySelectorAll('.theme-card');
+            cards.forEach(card => {
+                if (card.getAttribute('data-id') === themeId) {
+                    card.classList.add('active');
+                } else {
+                    card.classList.remove('active');
+                }
+            });
+        }
+
+        // Initialize theme matrix configuration array loop
+        renderThemes();
+
+        // --- Audio Settings Configuration Logic ---
+        const musicToggle = document.getElementById('musicToggle');
+        const musicVolume = document.getElementById('musicVolume');
+        const volumeVal = document.getElementById('volumeVal');
+        const volumeRow = document.getElementById('volumeRow');
+
+        const savedMusicState = localStorage.getItem('lobby-music-enabled') !== 'false';
+        const savedVolumeLevel = localStorage.getItem('lobby-music-volume') !== null ? localStorage.getItem('lobby-music-volume') : '15';
+
+        musicToggle.checked = savedMusicState;
+        musicVolume.value = savedVolumeLevel;
+        volumeVal.innerText = `${savedVolumeLevel}%`;
+        if(!savedMusicState) {
+            volumeRow.style.opacity = '0.4';
+            musicVolume.disabled = true;
+        }
+
+        musicToggle.addEventListener('change', (e) => {
+            const isEnabled = e.target.checked;
+            localStorage.setItem('lobby-music-enabled', isEnabled);
+            
+            if (isEnabled) {
+                volumeRow.style.opacity = '1';
+                musicVolume.disabled = false;
+            } else {
+                volumeRow.style.opacity = '0.4';
+                musicVolume.disabled = true;
+            }
+
+            window.dispatchEvent(new CustomEvent('lobby-audio-update', { 
+                detail: { enabled: isEnabled, volume: musicVolume.value / 100 } 
+            }));
+        });
+
+        musicVolume.addEventListener('input', (e) => {
+            const vol = e.target.value;
+            volumeVal.innerText = `${vol}%`;
+            localStorage.setItem('lobby-music-volume', vol);
+
+            window.dispatchEvent(new CustomEvent('lobby-audio-update', { 
+                detail: { enabled: musicToggle.checked, volume: vol / 100 } 
+            }));
+        });
+    </script>
+</body>
+</html>
